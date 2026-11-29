@@ -61,49 +61,64 @@ export function sinAsignar(state, cuentaId) {
   return Math.round((saldo - sumaDivisiones) * 100) / 100;
 }
 
-// reparto: [{ divisionId, porcentaje }] sobre el "Sin asignar" actual de la cuenta
+// Mueve `importe` entre el "Sin asignar" de la cuenta y una división: positivo asigna dinero a
+// la división; negativo lo devuelve de la división al "Sin asignar" (p. ej. para cubrir un
+// "Sin asignar" en números rojos tras un ajuste).
+function moverConSinAsignar(state, cuentaId, divisionId, importe, fecha, nota) {
+  const cantidad = Math.round(Math.abs(importe) * 100) / 100;
+  if (cantidad <= 0) return null;
+  const haciaDivision = importe > 0;
+  return crearTraspaso(state, {
+    fecha: fecha || hoyISO(),
+    importe: cantidad,
+    cuentaOrigen: cuentaId,
+    divisionOrigen: haciaDivision ? null : divisionId,
+    cuentaDestino: cuentaId,
+    divisionDestino: haciaDivision ? divisionId : null,
+    nota,
+  });
+}
+
+const formatoEuros = (n) => `${n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' })} €`;
+
+function comprobarSaldoDivisiones(state, reparto) {
+  reparto.forEach((r) => {
+    if (!(r.importe < 0)) return;
+    const saldo = saldoDivision(state, r.divisionId);
+    if (-r.importe > saldo + 0.001) {
+      const nombre = state.divisiones.find((d) => d.id === r.divisionId)?.nombre || 'la división';
+      throw new Error(`No puedes quitar ${formatoEuros(-r.importe)} de "${nombre}": solo tiene ${formatoEuros(saldo)}.`);
+    }
+  });
+}
+
+// reparto: [{ divisionId, porcentaje }] sobre el "Sin asignar" actual de la cuenta. Si el
+// "Sin asignar" es negativo, cada porcentaje indica qué parte del descubierto cubre esa división.
 export function repartirPorPorcentaje(state, cuentaId, reparto, fecha) {
   const totalPct = reparto.reduce((t, r) => t + Number(r.porcentaje), 0);
   if (totalPct > 100.001) throw new Error('El reparto supera el 100%');
   const disponible = sinAsignar(state, cuentaId);
-  const traspasos = [];
-  reparto.forEach((r) => {
-    if (!(r.porcentaje > 0)) return;
-    const importe = Math.round(disponible * (r.porcentaje / 100) * 100) / 100;
-    if (importe <= 0) return;
-    traspasos.push(crearTraspaso(state, {
-      fecha: fecha || hoyISO(),
-      importe,
-      cuentaOrigen: cuentaId,
-      divisionOrigen: null,
-      cuentaDestino: cuentaId,
-      divisionDestino: r.divisionId,
-      nota: 'Reparto inicial por porcentaje',
-    }));
-  });
-  return traspasos;
+  const importes = reparto
+    .filter((r) => r.porcentaje > 0)
+    .map((r) => ({ divisionId: r.divisionId, importe: Math.round(disponible * (r.porcentaje / 100) * 100) / 100 }));
+  comprobarSaldoDivisiones(state, importes);
+  return importes
+    .map((r) => moverConSinAsignar(state, cuentaId, r.divisionId, r.importe, fecha, 'Reparto por porcentaje'))
+    .filter(Boolean);
 }
 
-// reparto: [{ divisionId, importe }] importes fijos en € a repartir desde el "Sin asignar" actual
+// reparto: [{ divisionId, importe }] importes fijos en €. Positivo: del "Sin asignar" a la
+// división. Negativo: de la división al "Sin asignar". El total neto no puede superar lo
+// que hay sin asignar (si está en negativo, hay que quitar al menos ese importe).
 export function repartirPorImporte(state, cuentaId, reparto, fecha) {
   const disponible = sinAsignar(state, cuentaId);
-  const totalImporte = reparto.reduce((t, r) => t + Number(r.importe || 0), 0);
-  if (totalImporte > disponible + 0.001) throw new Error('El reparto supera el importe sin asignar');
-  const traspasos = [];
-  reparto.forEach((r) => {
-    const importe = Math.round(Number(r.importe || 0) * 100) / 100;
-    if (importe <= 0) return;
-    traspasos.push(crearTraspaso(state, {
-      fecha: fecha || hoyISO(),
-      importe,
-      cuentaOrigen: cuentaId,
-      divisionOrigen: null,
-      cuentaDestino: cuentaId,
-      divisionDestino: r.divisionId,
-      nota: 'Reparto inicial por importe',
-    }));
-  });
-  return traspasos;
+  const limpio = reparto.map((r) => ({ divisionId: r.divisionId, importe: Math.round(Number(r.importe || 0) * 100) / 100 }));
+  const totalImporte = limpio.reduce((t, r) => t + r.importe, 0);
+  if (totalImporte > Math.max(0, disponible) + 0.001 && totalImporte > 0) throw new Error('El reparto supera el importe sin asignar');
+  comprobarSaldoDivisiones(state, limpio);
+  return limpio
+    .map((r) => moverConSinAsignar(state, cuentaId, r.divisionId, r.importe, fecha, 'Reparto por importe'))
+    .filter(Boolean);
 }
 
 // Cuánto falta ahorrar al mes para llegar al objetivo en objetivoFecha

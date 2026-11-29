@@ -210,20 +210,24 @@ function abrirFormularioReparto(state, cuenta) {
   }
 
   let modo = 'importe';
-  const inputs = divisiones.map((d) => ({ division: d, input: el('input', { type: 'number', step: '0.01', value: '0', min: '0' }) }));
+  const inputs = divisiones.map((d) => ({ division: d, input: el('input', { type: 'number', step: '0.01', value: '0' }) }));
   const labels = inputs.map(({ division }) => el('label', { text: `${division.nombre} (€)` }));
 
   function aplicarModo() {
     inputs.forEach(({ input }, i) => {
       labels[i].textContent = `${inputs[i].division.nombre} (${modo === 'importe' ? '€' : '%'})`;
       input.step = modo === 'importe' ? '0.01' : '0.1';
-      if (modo === 'porcentaje') input.max = '100'; else input.removeAttribute('max');
+      if (modo === 'porcentaje') { input.max = '100'; input.min = '0'; } else { input.removeAttribute('max'); input.removeAttribute('min'); }
     });
     botonImporte.classList.toggle('btn-primary', modo === 'importe');
     botonImporte.classList.toggle('btn-secondary', modo !== 'importe');
     botonPorcentaje.classList.toggle('btn-primary', modo === 'porcentaje');
     botonPorcentaje.classList.toggle('btn-secondary', modo !== 'porcentaje');
+    ayudaModo.textContent = modo === 'importe'
+      ? 'Usa importes negativos para quitar dinero de una división y devolverlo a "Sin asignar".'
+      : (disponible < 0 ? 'El "Sin asignar" está en negativo: cada % indica qué parte del descubierto cubre esa división.' : '');
   }
+  const ayudaModo = el('p', { class: 'hint-text' });
 
   const botonImporte = el('button', { type: 'button', text: 'Importe (€)', onClick: () => { modo = 'importe'; aplicarModo(); } });
   const botonPorcentaje = el('button', { type: 'button', text: 'Porcentaje (%)', onClick: () => { modo = 'porcentaje'; aplicarModo(); } });
@@ -247,6 +251,7 @@ function abrirFormularioReparto(state, cuenta) {
   }, [
     el('p', { class: 'hint-text', text: `Repartiendo el "Sin asignar" actual: ${euros(disponible)}.` }),
     el('div', { class: 'action-row' }, [botonImporte, botonPorcentaje]),
+    ayudaModo,
     ...inputs.flatMap(({ input }, i) => [labels[i], input]),
     el('button', { type: 'submit', class: 'btn-primary', text: 'Repartir' }),
   ]);
