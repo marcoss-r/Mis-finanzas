@@ -92,8 +92,27 @@ update((state) => {
   generarNominasPendientes(state);
 });
 
+const etiquetaVersion = document.getElementById('app-version');
+if (etiquetaVersion) etiquetaVersion.textContent = self.APP_VERSION || '';
+
 if ('serviceWorker' in navigator) {
+  // Si ya había un service worker y toma el control uno nuevo, recarga una vez para que se
+  // vea la versión nueva sin tener que cerrar y abrir la app varias veces.
+  const habiaControlador = Boolean(navigator.serviceWorker.controller);
+  let recargando = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!habiaControlador || recargando) return;
+    recargando = true;
+    window.location.reload();
+  });
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+      .then((registro) => {
+        // iOS apenas comprueba actualizaciones con la app en segundo plano: lo forzamos al volver.
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') registro.update().catch(() => {});
+        });
+      })
+      .catch(() => {});
   });
 }

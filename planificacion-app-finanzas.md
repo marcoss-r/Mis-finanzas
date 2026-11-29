@@ -512,7 +512,7 @@ Cada fase deja la app **funcionando**. Nada de "está a medias hasta la fase 9".
 - [x] Navegación inferior de 5 pestañas, cómoda a una mano en iPhone.
 - [x] Exportar/importar adaptado al nuevo formato.
 - [x] Repaso de accesibilidad y de la CSP: modales con `role="dialog"`, `aria-modal`, foco automático al primer campo, cierre con Escape y devolución del foco al cerrar; `aria-current="page"` en la pestaña activa; iconos decorativos con `aria-hidden`; CSP con `worker-src 'self'` explícito para el service worker.
-- [x] Service worker (`sw.js`) para uso sin conexión y carga instantánea, con `CACHE_VERSION` como control de versión de caché (documentado en el README) y limpieza de cachés antiguas al activarse.
+- [x] Service worker (`sw.js`) para uso sin conexión y carga instantánea, con la versión de `src/version.js` (visible en la cabecera) como control de versión de caché (documentado en el README) y limpieza de cachés antiguas al activarse.
 
 **Estado actual: la app v2 está funcionando de punta a punta y las 11 fases están completas.** Cuentas, traspasos, divisiones con objetivos, movimientos, suscripciones, presupuestos, interés, motor fiscal con tablas editables, gestor de salario con generación automática de nóminas y edición manual del importe real, inicio, estadísticas, accesibilidad básica y uso sin conexión — todo probado con Playwright sin errores de consola, incluyendo una carga completa con la red desconectada.
 

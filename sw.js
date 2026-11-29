@@ -1,8 +1,9 @@
 // Service worker del "app shell": cachea todo lo necesario para abrir la app sin conexión
-// y cargarla al instante. CACHE_VERSION es el control de versión de caché: súbela cada vez
-// que cambies algún archivo listado aquí abajo para que los usuarios reciban la versión nueva
-// en vez de quedarse con la cacheada.
-const CACHE_VERSION = 'v10';
+// y cargarla al instante. La versión vive en src/version.js: súbela allí cada vez que cambies
+// algún archivo listado aquí abajo para que los usuarios reciban la versión nueva en vez de
+// quedarse con la cacheada (el navegador detecta el cambio también en scripts importados).
+importScripts('src/version.js');
+const CACHE_VERSION = self.APP_VERSION;
 const CACHE_NAME = `mis-finanzas-${CACHE_VERSION}`;
 
 const ARCHIVOS_PRECACHE = [
@@ -14,6 +15,7 @@ const ARCHIVOS_PRECACHE = [
   'icon-192.png',
   'icon-512.png',
   'vendor/chart.umd.min.js',
+  'src/version.js',
   'src/main.js',
   'src/store/storage.js',
   'src/store/state.js',
@@ -45,7 +47,9 @@ const ARCHIVOS_PRECACHE = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(ARCHIVOS_PRECACHE))
+      // `cache: 'reload'` salta la caché HTTP del navegador/servidor: sin esto la caché nueva
+      // podía rellenarse con copias antiguas de los archivos y la app no se actualizaba.
+      .then((cache) => cache.addAll(ARCHIVOS_PRECACHE.map((url) => new Request(url, { cache: 'reload' }))))
       .then(() => self.skipWaiting()),
   );
 });

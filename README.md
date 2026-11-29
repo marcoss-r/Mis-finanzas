@@ -33,5 +33,6 @@ src/util/                               → fechas y generación de ids
 
 `sw.js` cachea el shell de la app (HTML, CSS, todos los módulos de `src/` y Chart.js) para
 que cargue al instante y funcione sin internet. Si cambias cualquiera de esos archivos,
-sube `CACHE_VERSION` al principio de `sw.js`: si no lo haces, los usuarios que ya tengan la
-app instalada seguirán viendo la versión cacheada antigua hasta que la subas.
+sube `APP_VERSION` en `src/version.js` (es la única fuente de la versión: el service worker
+la usa para nombrar su caché y la cabecera la muestra junto al nombre). Si no lo haces, los
+usuarios que ya tengan la app instalada seguirán viendo la versión cacheada antigua.

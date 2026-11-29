@@ -212,12 +212,18 @@ function abrirFormularioReparto(state, cuenta) {
   let modo = 'importe';
   const inputs = divisiones.map((d) => ({ division: d, input: el('input', { type: 'number', step: '0.01', value: '0' }) }));
   const labels = inputs.map(({ division }) => el('label', { text: `${division.nombre} (€)` }));
+  // Botón para cambiar el signo: en algunos teclados numéricos del iPhone no hay tecla "-".
+  const signos = inputs.map(({ input }) => el('button', {
+    type: 'button', class: 'btn-secondary btn-signo', text: '±', 'aria-label': 'Cambiar signo',
+    onClick: () => { const v = parseFloat(input.value) || 0; input.value = String(-v); },
+  }));
 
   function aplicarModo() {
     inputs.forEach(({ input }, i) => {
       labels[i].textContent = `${inputs[i].division.nombre} (${modo === 'importe' ? '€' : '%'})`;
       input.step = modo === 'importe' ? '0.01' : '0.1';
       if (modo === 'porcentaje') { input.max = '100'; input.min = '0'; } else { input.removeAttribute('max'); input.removeAttribute('min'); }
+      signos[i].classList.toggle('hidden', modo !== 'importe');
     });
     botonImporte.classList.toggle('btn-primary', modo === 'importe');
     botonImporte.classList.toggle('btn-secondary', modo !== 'importe');
@@ -252,7 +258,7 @@ function abrirFormularioReparto(state, cuenta) {
     el('p', { class: 'hint-text', text: `Repartiendo el "Sin asignar" actual: ${euros(disponible)}.` }),
     el('div', { class: 'action-row' }, [botonImporte, botonPorcentaje]),
     ayudaModo,
-    ...inputs.flatMap(({ input }, i) => [labels[i], input]),
+    ...inputs.flatMap(({ input }, i) => [labels[i], el('div', { class: 'input-con-signo' }, [input, signos[i]])]),
     el('button', { type: 'submit', class: 'btn-primary', text: 'Repartir' }),
   ]);
 

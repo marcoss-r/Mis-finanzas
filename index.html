@@ -32,7 +32,7 @@
 <body>
 
   <header class="app-header">
-    <h1>Mis Finanzas</h1>
+    <h1>Mis Finanzas <span class="app-version" id="app-version"></span></h1>
   </header>
 
   <main class="container" id="vista"></main>
@@ -58,6 +58,7 @@
   </nav>
 
   <!-- Chart.js v4.4.6 guardado en local (no se carga de ningún servidor externo) -->
+  <script src="src/version.js"></script>
   <script src="vendor/chart.umd.min.js"></script>
   <script type="module" src="src/main.js"></script>
 </body>
